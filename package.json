@@ -1,0 +1,32 @@
+{
+  "name": "concertsto_scanner",
+  "version": "1.0.0",
+  "description": "CLI: match Spotify liked artists to ConcertsTO listings",
+  "type": "module",
+  "bin": {
+    "concertsto-scanner": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "scan-spotify-artists": "node --env-file=.env --loader ts-node/esm src/cli.ts scan-spotify-artists",
+    "scan-spotify-artists:dist": "node --env-file=.env --enable-source-maps dist/cli.js scan-spotify-artists",
+    "dev": "node --env-file=.env --loader ts-node/esm src/cli.ts"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "commander": "^12.1.0",
+    "jsdom": "^25.0.1",
+    "open": "^10.1.0",
+    "xpath": "^0.0.34"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^22.10.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}
