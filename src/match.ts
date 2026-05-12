@@ -78,7 +78,9 @@ export function matchConcerts(
           dateLabel: listing.dateLabel,
           eventTitle: listing.eventTitle,
           venue: listing.venue,
-          isTribute: listing.eventTitle?.includes("tribute"),
+          isTribute:
+            listing.eventTitle?.toLowerCase().includes("tribute") ||
+            listing.eventTitle?.toLowerCase().startsWith("candlelight: "),
         });
       }
     }

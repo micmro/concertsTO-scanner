@@ -79,8 +79,9 @@ program
               spotifyArtistCount: artists.length,
               concertstoEventCount: listings.length,
               matches: matched.map((m) => ({
-                spotifyId: m.spotifyArtist.id,
                 spotifyName: m.spotifyArtist.name,
+                spotifyUrl: `https://open.spotify.com/artist/${m.spotifyArtist.id}`,
+                concertToUrl: `https://concertsto.com/#:~:text=${encodeURIComponent(m.eventTitle)}`,
                 isTribute: m.isTribute,
                 date: m.dateLabel,
                 venue: m.venue,
@@ -102,7 +103,7 @@ program
       }
       for (const m of matched) {
         console.log(
-          `- ${m.spotifyArtist.name}${m.isTribute ? " Tribute" : ""} ←  ${m.dateLabel}${m.venue ? ` @ ${m.venue}` : ""} |  ${m.eventTitle}`,
+          `- ${m.spotifyArtist.name}${m.isTribute ? " Tribute" : ""} ←  ${m.dateLabel}${m.venue ? ` @ ${m.venue}` : ""} | ${m.eventTitle}\t\thttps://open.spotify.com/artist/${m.spotifyArtist.id} | https://concertsto.com/#:~:text=${encodeURIComponent(m.eventTitle)}`,
         );
       }
     },
