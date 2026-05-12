@@ -5,6 +5,7 @@ export type ConcertListing = {
   dateLabel: string;
   /** Raw headline text from the event cell (before venue line). */
   eventTitle: string;
+  venue?: string;
 };
 
 /**
@@ -14,7 +15,7 @@ export type ConcertListing = {
  * `//*[@id="c"]/*[local-name()='tbody']/*[local-name()='tr']`), equivalent in spirit to
  * `//*[@id="c"]/tbody/tr[...]/td[1]` for event cells.
  */
-export async function fetchConcertstoListings(
+export async function fetchConcertsTOListings(
   url = "https://concertsto.com/",
 ): Promise<ConcertListing[]> {
   const res = await fetch(url, {
@@ -64,23 +65,44 @@ export async function fetchConcertstoListings(
     const eventCell = xpath.select1(
       `.//*[local-name()='td' and contains(@class,'event')]`,
       tr,
-    ) as Element | undefined;
+    ) as HTMLTableCellElement | undefined;
     if (!eventCell) continue;
 
-    const titleText = extractEventHeadline(eventCell);
+    const { titleText, venue } = extractEventHeadlineAndVenue(eventCell);
     if (!titleText) continue;
-
-    out.push({ dateLabel: currentDate, eventTitle: titleText });
+    out.push({ dateLabel: currentDate, eventTitle: titleText, venue });
   }
 
   return out;
 }
 
+const formatHtmlEntities = (text: string | undefined = "") =>
+  text
+    .replace(/\s+/g, " ")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "¢")
+    .replaceAll("&pound;", "£")
+    .replaceAll("&yen;", "¥")
+    .replaceAll("&euro;", "€")
+    .replaceAll("&copy;", "©")
+    .replaceAll("&reg;", "®")
+    .replaceAll("&trade;", "™")
+    .trim();
+
 /** First line of the event cell: text before `<br>` / venue span, HTML entities decoded. */
-function extractEventHeadline(eventCell: Element): string {
-  const html = eventCell.innerHTML ?? "";
-  const beforeBr = html.split(/<br\s*\/?>/i)[0] ?? html;
-  const dom = new JSDOM(`<body>${beforeBr}</body>`);
-  const text = dom.window.document.body?.textContent ?? "";
-  return text.replace(/\s+/g, " ").trim();
+function extractEventHeadlineAndVenue(eventCell: HTMLTableCellElement): {
+  titleText: string;
+  venue?: string;
+} {
+  // console.log(">>", eventCell.innerHTML);
+  const text = eventCell.innerHTML ?? "";
+  const beforeBr = text.split(/<br[\/ ]*>/i)[0].replace(/<span.+$/, "");
+  return {
+    titleText: formatHtmlEntities(beforeBr ?? text),
+    venue: formatHtmlEntities(eventCell.querySelector(".venue")?.textContent),
+  };
 }

@@ -1,36 +1,22 @@
-import type { SpotifyArtist } from './spotify/types.js';
-import type { ConcertListing } from './concertsto/scrape.js';
+import type { SpotifyArtist } from "./spotify/types.js";
+import type { ConcertListing } from "./concertsto/scrape.js";
 
 export type MatchedConcert = {
   spotifyArtist: SpotifyArtist;
   dateLabel: string;
   eventTitle: string;
+  venue?: string;
+  isTribute: boolean;
 };
 
 function normalize(s: string): string {
   return s
     .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .replace(/[^a-z0-9\s]/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-function headlineTokens(eventTitle: string): string[] {
-  const stop = /\b(with|w\/|feat\.?|ft\.?|pres\.?|presents|presented by)\b/i;
-  const main = eventTitle.split(stop)[0] ?? eventTitle;
-  const tokens = main
-    .replace(' open air', '')
-    .split(' ')
-    .filter(Boolean)
-    .filter(
-      (t) =>
-        t.trim().length > 1 &&
-        !['the', 'an', 'and', '&', 'with', 'by', 'on', 'tour'].includes(t),
-    );
-  return tokens;
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9\s]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -40,12 +26,9 @@ function headlineTokens(eventTitle: string): string[] {
 export function spotifyMatchesEvent(
   artistName: string,
   eventTitle: string,
-  headlineTokens: string[],
+  eventTitleNonNormanized: string,
 ): boolean {
-  // if (artistName !== 'beton arme') {
-  //   return false;
-  // }
-  if (!artistName || !eventTitle || eventTitle === 'n a') {
+  if (!artistName || !eventTitle || eventTitle === "n a") {
     return false;
   }
   if (artistName === eventTitle) {
@@ -57,9 +40,14 @@ export function spotifyMatchesEvent(
 
   if (
     artistName.length > 1 &&
-    (eventTitle.includes(artistName + ' ') ||
-      eventTitle.includes(' ' + artistName))
-    // artistName.includes(eventTitle)
+    (eventTitle.match(`^${artistName} .*`) ||
+      eventTitle.match(`.+ ${artistName}([\W: ]|$)`)) &&
+    !eventTitle.includes(artistName + " tribute") &&
+    !eventTitle.includes("tribute to " + artistName) &&
+    !eventTitle.includes(artistName + " experience") &&
+    (artistName !== "air" || !eventTitle.includes("open air")) &&
+    (artistName !== "montreal" ||
+      !eventTitleNonNormanized.toLowerCase().includes("(montreal)"))
   ) {
     return true;
   }
@@ -77,18 +65,20 @@ export function matchConcerts(
   for (const listing of listings) {
     if (
       !listing.eventTitle ||
-      listing.eventTitle.toLowerCase().replace(/\s+/g, ' ') === 'n/a'
+      listing.eventTitle.toLowerCase().replace(/\s+/g, " ") === "n/a" ||
+      listing.eventTitle.includes("(montreal)")
     ) {
       continue;
     }
     const eventTitle = normalize(listing.eventTitle);
-    const tokens = headlineTokens(eventTitle);
     for (const artist of artistNames) {
-      if (spotifyMatchesEvent(artist, eventTitle, tokens)) {
+      if (spotifyMatchesEvent(artist, eventTitle, listing.eventTitle)) {
         matches.push({
           spotifyArtist: artists.find((a) => normalize(a.name) === artist)!,
           dateLabel: listing.dateLabel,
           eventTitle: listing.eventTitle,
+          venue: listing.venue,
+          isTribute: listing.eventTitle?.includes("tribute"),
         });
       }
     }
